@@ -13,16 +13,23 @@ import {
   Gamepad2,
   GraduationCap,
   HeartPulse,
+  Headphones,
+  Eye,
   Layers3,
   Lock,
   LucideIcon,
   Map,
+  Pause,
+  Play,
+  Puzzle,
   Search,
   ShieldCheck,
   Sparkles,
   Star,
+  Square,
   Timer,
   Trophy,
+  Volume2,
   Zap
 } from "lucide-react";
 import type {
@@ -54,7 +61,7 @@ import {
 } from "./utils";
 
 type View = "ruta" | "leccion" | "practica" | "juegos" | "examenes" | "stats" | "fuentes";
-type GameMode = "timed" | "memory" | "drag" | "order" | "survival";
+type GameMode = "timed" | "memory" | "drag" | "puzzle" | "order" | "survival";
 
 const DATA_URL = `${import.meta.env.BASE_URL}data/ecologia-course.json`;
 
@@ -492,7 +499,7 @@ function RouteView({
                   </div>
                   <span>{moduleItem.lessons.length} temas</span>
                 </div>
-                <div className="lesson-path">
+                <div className="lesson-path map-path">
                   {moduleItem.lessons.map((lesson) => {
                     const index = allLessons.findIndex((item) => item.id === lesson.id);
                     const unlocked = isLessonUnlocked(course, progress, lesson.id);
@@ -509,7 +516,10 @@ function RouteView({
                         <span className="node-icon">
                           {completed ? <Check size={18} /> : unlocked ? index + 1 : <Lock size={16} />}
                         </span>
-                        <span className="node-text">{lesson.theme}</span>
+                        <span className="node-text">
+                          <strong>{lesson.theme}</strong>
+                          <small>{sourcePagesLabel(lesson.sourcePages)}</small>
+                        </span>
                       </button>
                     );
                   })}
@@ -533,6 +543,17 @@ function RouteView({
             Completa una lección, su quiz y un juego para acelerar XP y reforzar memoria.
           </p>
           <ProgressBar value={completionPercent(course, progress)} />
+        </div>
+
+        <div className="glass-panel guide-card">
+          <div className="guide-orbit">
+            <span />
+            <span />
+            <span />
+          </div>
+          <p className="eyebrow">Guía visual</p>
+          <h3>Avanza por estaciones cortas</h3>
+          <p>Escucha, mira, arma y responde antes de saltar al siguiente tema.</p>
         </div>
       </aside>
     </motion.section>
@@ -610,22 +631,14 @@ function LessonView({
             </div>
           </div>
 
-          <div className="learning-block">
-            <ContentSection title="Resumen inteligente" icon={Sparkles} items={lesson.summary} />
-            <ContentSection title="Explicación guiada" icon={BookOpen} items={lesson.explanation} />
-            <ContentSection title="Puntos importantes" icon={Zap} items={lesson.keyPoints} />
-          </div>
-
-          <div className="concept-grid">
-            {lesson.subtopics.map((subtopic, index) => (
-              <span className="concept-chip" key={`${subtopic}-${index}`}>{subtopic}</span>
-            ))}
-          </div>
+          <LessonQuest
+            key={lesson.id}
+            lesson={lesson}
+            onComplete={() => onComplete(lesson.id)}
+            onQuizComplete={(score, total) => onQuizComplete(`quiz-${lesson.id}`, score, total)}
+            onMatchComplete={(score, total) => onQuizComplete(`match-${lesson.id}`, score, total)}
+          />
         </div>
-
-        <FlashcardDeck cards={lesson.flashcards} />
-        <InlineQuiz lesson={lesson} onComplete={(score, total) => onQuizComplete(`quiz-${lesson.id}`, score, total)} />
-        <MatchingExercise pairs={lesson.matching.slice(0, 6)} onComplete={(score, total) => onQuizComplete(`match-${lesson.id}`, score, total)} />
         <SourceReveal lesson={lesson} />
 
         <div className="lesson-actions glass-panel p-4">
@@ -647,6 +660,319 @@ function LessonView({
   );
 }
 
+function LessonQuest({
+  lesson,
+  onComplete,
+  onQuizComplete,
+  onMatchComplete
+}: {
+  lesson: Lesson;
+  onComplete: () => void;
+  onQuizComplete: (score: number, total: number) => void;
+  onMatchComplete: (score: number, total: number) => void;
+}) {
+  const [step, setStep] = useState(0);
+  const audioText = [...lesson.summary, ...lesson.explanation, ...lesson.keyPoints]
+    .filter(Boolean)
+    .join(". ");
+  const steps = [
+    { label: "Escucha", icon: Headphones },
+    { label: "Mira", icon: Eye },
+    { label: "Tarjetas", icon: Sparkles },
+    { label: "Puzzle", icon: Puzzle },
+    { label: "Reto", icon: ShieldCheck }
+  ];
+  const activeStep = steps[step];
+
+  return (
+    <div className="quest-shell">
+      <div className="quest-track">
+        {steps.map((item, index) => {
+          const Icon = item.icon;
+          return (
+            <button
+              className={`${index === step ? "active" : ""} ${index < step ? "done" : ""}`}
+              key={item.label}
+              onClick={() => setStep(index)}
+            >
+              <span>{index < step ? <Check size={16} /> : <Icon size={16} />}</span>
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <AnimatePresence mode="wait">
+        <motion.div
+          className="quest-stage"
+          key={activeStep.label}
+          initial={{ opacity: 0, x: 18 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -18 }}
+          transition={{ duration: 0.22 }}
+        >
+          {step === 0 && (
+            <div className="quest-grid">
+              <AudioCoach title={lesson.theme} text={audioText} />
+              <ContentSection title="Resumen inteligente" icon={Sparkles} items={lesson.summary} />
+            </div>
+          )}
+
+          {step === 1 && (
+            <div className="quest-grid visual-step">
+              <MiniVideoScene lesson={lesson} />
+              <ContentSection title="Puntos importantes" icon={Zap} items={lesson.keyPoints.slice(0, 4)} />
+            </div>
+          )}
+
+          {step === 2 && (
+            <div className="quest-grid">
+              <FlashcardDeck cards={lesson.flashcards} embedded />
+              <div className="concept-zone">
+                {lesson.subtopics.map((subtopic, index) => (
+                  <span className="concept-chip" key={`${subtopic}-${index}`}>{subtopic}</span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {step === 3 && <TextPuzzleGame lesson={lesson} onComplete={(score) => onMatchComplete(score, 1)} />}
+
+          {step === 4 && (
+            <div className="quest-grid">
+              <InlineQuiz lesson={lesson} onComplete={onQuizComplete} embedded />
+              <MatchingExercise pairs={lesson.matching.slice(0, 5)} onComplete={onMatchComplete} embedded />
+            </div>
+          )}
+        </motion.div>
+      </AnimatePresence>
+
+      <div className="quest-actions">
+        <button className="ghost-button" disabled={step === 0} onClick={() => setStep((current) => current - 1)}>
+          <ChevronLeft size={17} />
+          Atrás
+        </button>
+        {step < steps.length - 1 ? (
+          <button className="primary-button" onClick={() => setStep((current) => current + 1)}>
+            Siguiente estación
+            <ChevronRight size={17} />
+          </button>
+        ) : (
+          <button className="primary-button" onClick={onComplete}>
+            <Check size={18} />
+            Finalizar misión
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function AudioCoach({ title, text }: { title: string; text: string }) {
+  const [speaking, setSpeaking] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const supported = typeof window !== "undefined" && "speechSynthesis" in window;
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, [text]);
+
+  const speak = () => {
+    if (!supported || !text) {
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "es-PE";
+    utterance.rate = 0.94;
+    utterance.pitch = 1;
+    utterance.onend = () => {
+      setSpeaking(false);
+      setPaused(false);
+    };
+    utterance.onerror = () => {
+      setSpeaking(false);
+      setPaused(false);
+    };
+    window.speechSynthesis.speak(utterance);
+    setSpeaking(true);
+    setPaused(false);
+  };
+
+  const pause = () => {
+    if (!supported) {
+      return;
+    }
+    if (paused) {
+      window.speechSynthesis.resume();
+      setPaused(false);
+    } else {
+      window.speechSynthesis.pause();
+      setPaused(true);
+    }
+  };
+
+  const stop = () => {
+    if (!supported) {
+      return;
+    }
+    window.speechSynthesis.cancel();
+    setSpeaking(false);
+    setPaused(false);
+  };
+
+  return (
+    <section className="audio-card">
+      <div>
+        <p className="eyebrow">Audio lección</p>
+        <h3>{title}</h3>
+      </div>
+      <div className="audio-wave" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+        <span />
+        <span />
+      </div>
+      <div className="audio-actions">
+        <button className="primary-button" onClick={speak} disabled={!supported}>
+          {speaking ? <Volume2 size={18} /> : <Play size={18} />}
+          Leer
+        </button>
+        <button className="ghost-button" onClick={pause} disabled={!speaking}>
+          {paused ? <Play size={17} /> : <Pause size={17} />}
+          Pausa
+        </button>
+        <button className="ghost-button" onClick={stop} disabled={!speaking}>
+          <Square size={15} />
+          Detener
+        </button>
+      </div>
+      {!supported && <p className="audio-note">Tu navegador no habilitó lectura por voz.</p>}
+    </section>
+  );
+}
+
+function MiniVideoScene({ lesson }: { lesson: Lesson }) {
+  const concepts = lesson.concepts.slice(0, 5);
+  return (
+    <section className="mini-video">
+      <div className="scene-sky">
+        <div className="scene-sun" />
+        <div className="scene-cloud cloud-a" />
+        <div className="scene-cloud cloud-b" />
+      </div>
+      <div className="scene-ground">
+        <div className="scene-tree tree-a" />
+        <div className="scene-tree tree-b" />
+        <div className="scene-river" />
+      </div>
+      <div className="scene-labels">
+        {concepts.map((concept, index) => (
+          <span className={`scene-label label-${index + 1}`} key={concept.id}>{concept.label}</span>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function TextPuzzleGame({
+  lesson,
+  onComplete
+}: {
+  lesson: Lesson;
+  onComplete: (score: number) => void;
+}) {
+  const sentence =
+    lesson.keyPoints.find((item) => item.split(/\s+/).length >= 8 && item.length < 190) ??
+    lesson.summary[0] ??
+    lesson.explanation[0] ??
+    "";
+  const pieces = useMemo(
+    () =>
+      sentence
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 14)
+        .map((word, index) => ({ id: `${index}-${word}`, word })),
+    [sentence]
+  );
+  const shuffledPieces = useMemo(() => shuffle(pieces, `${lesson.id}-text-puzzle`), [lesson.id, pieces]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [checked, setChecked] = useState(false);
+  const selectedPieces = selectedIds
+    .map((id) => pieces.find((piece) => piece.id === id))
+    .filter(Boolean) as typeof pieces;
+  const correct = selectedIds.length === pieces.length && selectedIds.every((id, index) => id === pieces[index].id);
+
+  const addPiece = (pieceId: string) => {
+    setChecked(false);
+    setSelectedIds((current) => current.includes(pieceId) ? current : [...current, pieceId]);
+  };
+
+  const removePiece = (pieceId: string) => {
+    setChecked(false);
+    setSelectedIds((current) => current.filter((id) => id !== pieceId));
+  };
+
+  return (
+    <section className="text-puzzle">
+      <div className="section-heading">
+        <div>
+          <p className="eyebrow">{sourcePagesLabel(lesson.sourcePages)}</p>
+          <h2 className="section-title">Rompecabezas de texto</h2>
+        </div>
+        {checked && <span className="score-badge">{correct ? "Correcto" : "Reintenta"}</span>}
+      </div>
+
+      <div
+        className="puzzle-answer"
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={(event) => addPiece(event.dataTransfer.getData("text/plain"))}
+      >
+        {selectedPieces.length === 0 && <span className="puzzle-placeholder">Arma la frase del PDF</span>}
+        {selectedPieces.map((piece) => (
+          <button key={piece.id} onClick={() => removePiece(piece.id)}>{piece.word}</button>
+        ))}
+      </div>
+
+      <div className="puzzle-bank">
+        {shuffledPieces.map((piece) => (
+          <button
+            draggable
+            disabled={selectedIds.includes(piece.id)}
+            key={piece.id}
+            onClick={() => addPiece(piece.id)}
+            onDragStart={(event) => event.dataTransfer.setData("text/plain", piece.id)}
+          >
+            {piece.word}
+          </button>
+        ))}
+      </div>
+
+      <div className="row-actions">
+        <button className="ghost-button" onClick={() => { setSelectedIds([]); setChecked(false); }}>
+          Reiniciar
+        </button>
+        <button
+          className="primary-button"
+          onClick={() => {
+            setChecked(true);
+            onComplete(correct ? 1 : 0);
+          }}
+        >
+          <Check size={18} />
+          Revisar frase
+        </button>
+      </div>
+    </section>
+  );
+}
+
 function ContentSection({ title, icon: Icon, items }: { title: string; icon: LucideIcon; items: string[] }) {
   return (
     <section className="content-section">
@@ -663,7 +989,7 @@ function ContentSection({ title, icon: Icon, items }: { title: string; icon: Luc
   );
 }
 
-function FlashcardDeck({ cards }: { cards: Lesson["flashcards"] }) {
+function FlashcardDeck({ cards, embedded = false }: { cards: Lesson["flashcards"]; embedded?: boolean }) {
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const card = cards[index];
@@ -673,7 +999,7 @@ function FlashcardDeck({ cards }: { cards: Lesson["flashcards"] }) {
   }
 
   return (
-    <div className="glass-panel p-5">
+    <div className={embedded ? "embedded-panel" : "glass-panel p-5"}>
       <div className="section-heading">
         <div>
           <p className="eyebrow">Memorización activa</p>
@@ -711,10 +1037,12 @@ function FlashcardDeck({ cards }: { cards: Lesson["flashcards"] }) {
 
 function InlineQuiz({
   lesson,
-  onComplete
+  onComplete,
+  embedded = false
 }: {
   lesson: Lesson;
   onComplete: (score: number, total: number) => void;
+  embedded?: boolean;
 }) {
   const questions = lesson.quiz.slice(0, 8);
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
@@ -728,7 +1056,7 @@ function InlineQuiz({
   };
 
   return (
-    <div className="glass-panel p-5">
+    <div className={embedded ? "embedded-panel" : "glass-panel p-5"}>
       <div className="section-heading">
         <div>
           <p className="eyebrow">Práctica constante</p>
@@ -757,10 +1085,12 @@ function InlineQuiz({
 
 function MatchingExercise({
   pairs,
-  onComplete
+  onComplete,
+  embedded = false
 }: {
   pairs: MatchPair[];
   onComplete: (score: number, total: number) => void;
+  embedded?: boolean;
 }) {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [checked, setChecked] = useState(false);
@@ -772,7 +1102,7 @@ function MatchingExercise({
   }
 
   return (
-    <div className="glass-panel p-5">
+    <div className={embedded ? "embedded-panel" : "glass-panel p-5"}>
       <div className="section-heading">
         <div>
           <p className="eyebrow">Relacionar conceptos</p>
@@ -1000,6 +1330,7 @@ function GamesView({
           <GameTab icon={Timer} label="Contrarreloj" active={mode === "timed"} onClick={() => onModeChange("timed")} />
           <GameTab icon={Brain} label="Memoria" active={mode === "memory"} onClick={() => onModeChange("memory")} />
           <GameTab icon={Layers3} label="Arrastrar" active={mode === "drag"} onClick={() => onModeChange("drag")} />
+          <GameTab icon={Puzzle} label="Puzzle" active={mode === "puzzle"} onClick={() => onModeChange("puzzle")} />
           <GameTab icon={Map} label="Ordenar" active={mode === "order"} onClick={() => onModeChange("order")} />
           <GameTab icon={HeartPulse} label="Supervivencia" active={mode === "survival"} onClick={() => onModeChange("survival")} />
         </div>
@@ -1008,6 +1339,7 @@ function GamesView({
       {mode === "timed" && <TimedChallenge questions={course.questionBank} onComplete={onGameComplete} />}
       {mode === "memory" && <MemoryGame lesson={lesson} onComplete={onGameComplete} />}
       {mode === "drag" && <DragDropGame lesson={lesson} onComplete={onGameComplete} />}
+      {mode === "puzzle" && <TextPuzzleGame lesson={lesson} onComplete={(score) => onGameComplete(score ? 35 : 8)} />}
       {mode === "order" && <OrderGame lesson={lesson} onComplete={onGameComplete} />}
       {mode === "survival" && <SurvivalGame questions={course.questionBank} onComplete={onGameComplete} />}
     </motion.section>
