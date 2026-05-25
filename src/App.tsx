@@ -251,7 +251,7 @@ function Academy({ course }: { course: CourseData }) {
           <NavButton icon={Brain} label="Práctica" active={view === "practica"} onClick={() => setView("practica")} />
           <NavButton icon={Gamepad2} label="Juegos" active={view === "juegos"} onClick={() => setView("juegos")} />
           <NavButton icon={GraduationCap} label="Exámenes" active={view === "examenes"} onClick={() => setView("examenes")} />
-          <NavButton icon={BarChart3} label="Stats" active={view === "stats"} onClick={() => setView("stats")} />
+          <NavButton icon={BarChart3} label="Progreso" active={view === "stats"} onClick={() => setView("stats")} />
           <NavButton icon={FileText} label="Fuentes" active={view === "fuentes"} onClick={() => setView("fuentes")} />
         </nav>
 
@@ -262,7 +262,7 @@ function Academy({ course }: { course: CourseData }) {
           </div>
           <ProgressBar value={percent} />
           <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-            <MetricPill icon={Zap} label={`${progress.xp} XP`} />
+            <MetricPill icon={Zap} label={`${progress.xp} experiencia`} />
             <MetricPill icon={Flame} label={`${progress.streak} racha`} />
           </div>
         </div>
@@ -540,7 +540,7 @@ function RouteView({
           <p className="eyebrow">Siguiente desbloqueo</p>
           <h3 className="mt-2 text-lg font-semibold">{progress.completedLessonIds.length + 1} / {allLessons.length}</h3>
           <p className="mt-2 text-sm text-emerald-100/70">
-            Completa una lección, su quiz y un juego para acelerar XP y reforzar memoria.
+            Completa una lección, su prueba y un juego para acelerar la experiencia y reforzar memoria.
           </p>
           <ProgressBar value={completionPercent(course, progress)} />
         </div>
@@ -648,7 +648,7 @@ function LessonView({
           </button>
           <button className="primary-button" onClick={() => onComplete(lesson.id)}>
             <Check size={18} />
-            {completed ? "Reforzar +XP" : "Marcar como completada"}
+            {completed ? "Reforzar experiencia" : "Marcar como completada"}
           </button>
           <button className="ghost-button" disabled={!nextLesson || !isLessonUnlocked(course, progress, nextLesson.id)} onClick={() => nextLesson && onSelectLesson(nextLesson.id)}>
             Siguiente
@@ -679,7 +679,7 @@ function LessonQuest({
     { label: "Escucha", icon: Headphones },
     { label: "Mira", icon: Eye },
     { label: "Tarjetas", icon: Sparkles },
-    { label: "Puzzle", icon: Puzzle },
+    { label: "Rompecabezas", icon: Puzzle },
     { label: "Reto", icon: ShieldCheck }
   ];
   const activeStep = steps[step];
@@ -1003,7 +1003,7 @@ function FlashcardDeck({ cards, embedded = false }: { cards: Lesson["flashcards"
       <div className="section-heading">
         <div>
           <p className="eyebrow">Memorización activa</p>
-          <h2 className="section-title">Flashcards</h2>
+          <h2 className="section-title">Tarjetas de memoria</h2>
         </div>
         <span className="small-counter">{index + 1}/{cards.length}</span>
       </div>
@@ -1060,7 +1060,7 @@ function InlineQuiz({
       <div className="section-heading">
         <div>
           <p className="eyebrow">Práctica constante</p>
-          <h2 className="section-title">Quiz interactivo</h2>
+          <h2 className="section-title">Prueba interactiva</h2>
         </div>
         {result && <span className="score-badge">{result.score}/{result.total}</span>}
       </div>
@@ -1077,7 +1077,7 @@ function InlineQuiz({
       </div>
       <button className="primary-button mt-4" onClick={check}>
         <ShieldCheck size={18} />
-        Revisar quiz
+        Revisar prueba
       </button>
     </div>
   );
@@ -1330,7 +1330,7 @@ function GamesView({
           <GameTab icon={Timer} label="Contrarreloj" active={mode === "timed"} onClick={() => onModeChange("timed")} />
           <GameTab icon={Brain} label="Memoria" active={mode === "memory"} onClick={() => onModeChange("memory")} />
           <GameTab icon={Layers3} label="Arrastrar" active={mode === "drag"} onClick={() => onModeChange("drag")} />
-          <GameTab icon={Puzzle} label="Puzzle" active={mode === "puzzle"} onClick={() => onModeChange("puzzle")} />
+          <GameTab icon={Puzzle} label="Rompecabezas" active={mode === "puzzle"} onClick={() => onModeChange("puzzle")} />
           <GameTab icon={Map} label="Ordenar" active={mode === "order"} onClick={() => onModeChange("order")} />
           <GameTab icon={HeartPulse} label="Supervivencia" active={mode === "survival"} onClick={() => onModeChange("survival")} />
         </div>
@@ -1867,14 +1867,14 @@ function StatsView({ course, progress }: { course: CourseData; progress: StudyPr
             <span className="score-badge big">{percent}%</span>
           </div>
           <div className="stats-grid">
-            <StatCard icon={Zap} label="XP total" value={progress.xp.toString()} />
+            <StatCard icon={Zap} label="Experiencia total" value={progress.xp.toString()} />
             <StatCard icon={Trophy} label="Nivel" value={level.toString()} />
             <StatCard icon={Flame} label="Racha" value={`${progress.streak} días`} />
             <StatCard icon={Clock} label="Tiempo" value={formatTime(progress.studySeconds)} />
           </div>
           <div className="mt-5">
             <ProgressBar value={percent} />
-            <p className="mt-2 text-sm text-emerald-100/70">Faltan {xpForNextLevel(progress.xp)} XP para el siguiente nivel.</p>
+            <p className="mt-2 text-sm text-emerald-100/70">Faltan {xpForNextLevel(progress.xp)} puntos de experiencia para el siguiente nivel.</p>
           </div>
         </div>
 

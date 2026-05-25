@@ -113,6 +113,263 @@ const QUESTION_TYPES = [
   "analysis"
 ];
 
+const ENGLISH_WORDS = new Set(
+  [
+    "abstract",
+    "academy",
+    "activity",
+    "acute",
+    "agricultural",
+    "amazon",
+    "analysis",
+    "and",
+    "animals",
+    "article",
+    "assessment",
+    "based",
+    "basin",
+    "biodiversity",
+    "business",
+    "case",
+    "change",
+    "chapter",
+    "climate",
+    "collection",
+    "committee",
+    "concluded",
+    "consequences",
+    "cortical",
+    "council",
+    "data",
+    "database",
+    "deforestation",
+    "department",
+    "design",
+    "determine",
+    "document",
+    "doses",
+    "dysfunction",
+    "eastern",
+    "ecosystem",
+    "environment",
+    "environmental",
+    "evidence",
+    "exposure",
+    "factors",
+    "fetal",
+    "fetotoxicity",
+    "forest",
+    "from",
+    "gold",
+    "hazard",
+    "health",
+    "human",
+    "illegal",
+    "impacts",
+    "in",
+    "inhalation",
+    "inhaled",
+    "inorganic",
+    "into",
+    "journal",
+    "journals",
+    "keywords",
+    "logging",
+    "loss",
+    "low",
+    "main",
+    "mercury",
+    "miners",
+    "mining",
+    "modern",
+    "negative",
+    "objective",
+    "obtained",
+    "of",
+    "oil",
+    "pediatrician",
+    "peruvian",
+    "plants",
+    "poisoning",
+    "population",
+    "pregnant",
+    "public",
+    "rats",
+    "recommendations",
+    "research",
+    "retinal",
+    "review",
+    "samples",
+    "scientific",
+    "search",
+    "serious",
+    "southern",
+    "southwestern",
+    "spill",
+    "strategies",
+    "study",
+    "systematize",
+    "technical",
+    "the",
+    "this",
+    "to",
+    "toxicology",
+    "transfer",
+    "vapour",
+    "visual",
+    "were",
+    "with",
+    "within",
+    "world",
+    "zone"
+  ].map(normalizeToken)
+);
+
+const PORTUGUESE_WORDS = new Set(
+  [
+    "amazonia",
+    "agricola",
+    "agricolas",
+    "artigos",
+    "atividade",
+    "atividades",
+    "bases",
+    "concentram",
+    "conclui",
+    "dados",
+    "desmatamento",
+    "dessas",
+    "desenho",
+    "em",
+    "escolhido",
+    "estudo",
+    "evidencias",
+    "florestal",
+    "foi",
+    "foram",
+    "ilegais",
+    "indexados",
+    "maioria",
+    "mudancas",
+    "periodicos",
+    "perda",
+    "pesquisas",
+    "portugues",
+    "resumo",
+    "sao",
+    "tambem"
+  ].map(normalizeToken)
+);
+
+const SPANISH_SIGNAL_WORDS = new Set(
+  [
+    "actividad",
+    "agua",
+    "ambiente",
+    "ambiental",
+    "amazonia",
+    "bosques",
+    "calidad",
+    "causa",
+    "contaminacion",
+    "de",
+    "del",
+    "derrame",
+    "dios",
+    "ecologia",
+    "ecosistema",
+    "el",
+    "en",
+    "es",
+    "la",
+    "las",
+    "los",
+    "madre",
+    "mercurio",
+    "mineria",
+    "para",
+    "peru",
+    "petroleo",
+    "por",
+    "que",
+    "salud",
+    "se",
+    "son",
+    "una",
+    "y"
+  ].map(normalizeToken)
+);
+
+const BAD_CONCEPTS = new Set(
+  [
+    "abstract",
+    "analysis",
+    "authors",
+    "case",
+    "creative",
+    "doi",
+    "funding",
+    "health",
+    "issn",
+    "innova",
+    "journal",
+    "keywords",
+    "lourdes",
+    "madre",
+    "madre dios",
+    "mercury",
+    "peru",
+    "perú",
+    "ramos",
+    "revista",
+    "review",
+    "roles",
+    "universidad",
+    "vol",
+    "www"
+  ].map(normalizeToken)
+);
+
+const REFERENCE_HEADING_PATTERN =
+  /^(referencias|referencias bibliogr[aá]ficas|bibliograf[ií]a|literatura citada)\b/i;
+
+const END_MATTER_HEADING_PATTERN =
+  /^(agradecimientos|agradecimientos\s*\/\s*acknowledgments|declaraci[oó]n de financiamiento|conflictos? de intereses?)\b/i;
+
+const NON_EDUCATIONAL_PATTERNS = [
+  /(https?:\/\/|www\.|@|orcid|doi\b|issn|isbn|youtube|youtu\.be)/i,
+  /\b(palabras clave|keywords|abstract|resumo|palavras-chave|creative commons)\b/i,
+  /\b(competing interests|authors roles|funding|ethics|financiamiento|conflictos? de intereses?)\b/i,
+  /\b(recibido|aceptado|publicado|correspondencia|editada por|magister|doctorando|universidad)\b/i,
+  /\b(investigador independiente|te[oó]logo|m[aá]ster|diplomado|miembro del consejo|ex director|elaborado por)\b/i,
+  /\b(rev peru med|med exp salud publica|arana-zegarra|luque-ramos|velasquez cokche|villalobos porras|wasiw|plataforma moodle|examen de unidad)\b/i,
+  /\b(departamento provincia distrito|codigo sinpad|nivel de gobierno|gob\.loc|municipalidades|fecha de la consulta|actualizado agosto|pia pim|avance %|ministerio de econom[ií]a|chorrillos)\b/i,
+  /\b(distribuci[oó]n:\s*casa de gobierno|unidad unidad|botella de agua|entregado por la empresa|empresa backus)\b/i,
+  /\b(comentamos el video|doctor notifica|para sintetizar esto|se produc[ií]a para|gran problema 17 muertos|usos del agua industrias)\b/i,
+  /(^|\s)fuente[:.]\s/i,
+  /\b(reduccion de vulnerabilidad|atencion de emergencias por desastres)\b/i,
+  /\b(art[ií]culos cient[ií]ficos deforestaci[oó]n|tala,\s*publicados|diseño de estudio no miner[ií]a|tejidos de las viviendas|comisi[oó]n del corporales|tomen medidas de protecci[oó]n|traslatanto|mercurio peligros|un y campesinas)\b/i,
+  /\b(desastres causados por el hombre diversos|congreso de la rep[uú]blica.*la totalidad|versi[oó]n oficial.*do del mercurio|el encontrados en otras poblaciones)\b/i,
+  /(^|\s)(rev\.|vol\.|n[úu]m\.|p[aá]gs?\.|pp\.|supl\.?)(\s|$)/i,
+  /\b(revista|journal)\b/i,
+  /\b(figura|tabla|fuente|nota)\s+\d*$/i,
+  /\b(google earth|mongabay|latam|scielo|redalyc|latindex|crossref)\b/i,
+  /\b(uploads|handle|sequence|isallowed|collections|informes-publicaciones|article\/view)\b/i,
+  /\b(art[ií]culo de revisi[oó]n|revisi[oó]n sistem[aá]tica)\s*$/i
+];
+
+const NON_SPANISH_PATTERNS = [
+  /\b(madeireira|minera[cç][aã]o|desmatamento|foram analisados|bases de dados|peri[oó]dicos indexados|foi escolhido|desenho de estudo|conclui-se|mudan[cç]as clim[aá]ticas|atividades agr[ií]colas)\b/i,
+  /\b(acute inorganic|mercury vapor|mercury vapour|inhalation poisoning|inhaled mercury|low doses|visual dysfunction|retinal and cortical|placental to fetal|fetotoxicity)\b/i,
+  /\b(environment and development|world business council|chapter:\s*oil spills|causes,\s*consequences|prevention,\s*and countermeasures)\b/i,
+  /\b(international agency for|american conference of|governmental industrial hygiene|recommendations for public|london:\s*international institute|sustainable development|research cancer|newmont mining|mining corporation)\b/i,
+  /\b(proposals for action|atmospheric administration|national oceanic|current energy issues|world scientific series|world wildlife fund|acknowledgments|stakeholders|sciencedirect)\b/i,
+  /\b(southwestern amazon|amazon basin|eastern slopes|ecological indicators|biota neotropica|plants,\s*and animals|damage to health|spill and damage)\b/i,
+  /\/\s*[A-Z]\./
+];
+
+const UNREADABLE_GLYPH_PATTERN = /[\u0100-\u024F]/u;
+
 function normalizeSpaces(value) {
   return value
     .replaceAll("\u0000", "")
@@ -185,6 +442,40 @@ function shorten(value, limit = 185) {
   return `${clean.slice(0, limit - 1).trim()}...`;
 }
 
+function improveReadableFragment(value) {
+  let clean = normalizeSpaces(
+    value.replace(/([a-záéíóúñ])-\s+([a-záéíóúñ])/giu, "$1$2")
+  );
+  const anchorPattern =
+    /\s(El|La|Los|Las|En|Desde|Según|Este|Esta|Una|Un|Como|A partir)\b/gu;
+  let match = anchorPattern.exec(clean);
+
+  while (match) {
+    const index = match.index + 1;
+    const prefix = clean.slice(0, index).trim();
+    const shouldTrim =
+      index > 24 &&
+      index < 150 &&
+      !/[.!?]$/.test(prefix) &&
+      (
+        /[:]|^[A-ZÁÉÍÓÚÑ\s]+$/.test(prefix) ||
+        /\b(art[ií]culo|caso|salud|introducci[oó]n|an[aá]lisis|derrame|contaminaci[oó]n|departamento|provincia|distrito|informe)\b/i.test(prefix) ||
+        /\b(el|la|los|las|de|del|con|por|para|muchas|graves|ambiental)\s*$/i.test(prefix)
+      );
+
+    if (shouldTrim) {
+      clean = clean.slice(index).trim();
+      anchorPattern.lastIndex = 0;
+      match = anchorPattern.exec(clean);
+      continue;
+    }
+
+    match = anchorPattern.exec(clean);
+  }
+
+  return clean;
+}
+
 function titleFromFileName(fileName) {
   return path
     .basename(fileName, ".pdf")
@@ -201,7 +492,104 @@ function cleanLine(value) {
       .replace(/^[•\-–—]+\s*/, "")
       .replace(/^\d+\s*$/, "")
       .replace(/^p[aá]g\.?\s*\d+$/i, "")
+      .replace(/^art[ií]culo de revisi[oó]n\.?\s*/i, "")
+      .replace(/^(?:art[ií]culo de revisi[oó]n\s*)?resumen\.?\s*/i, "")
+      .replace(/^resumen\.?\s*/i, "")
+      .replace(/^palabras clave\.?\s*/i, "")
   );
+}
+
+function languageTokenKeys(value) {
+  const matches = value.match(/[\p{L}][\p{L}'-]{1,}/gu) ?? [];
+  return matches
+    .map(normalizeToken)
+    .filter((key) => key.length >= 2 && !/^\d+$/.test(key));
+}
+
+function languageScores(value) {
+  const keys = languageTokenKeys(value);
+  return {
+    english: keys.filter((key) => ENGLISH_WORDS.has(key)).length,
+    portuguese: keys.filter((key) => PORTUGUESE_WORDS.has(key)).length,
+    spanish: keys.filter((key) => SPANISH_SIGNAL_WORDS.has(key)).length
+  };
+}
+
+function isSpanishEducationalText(value) {
+  const clean = normalizeSpaces(value);
+  if (!clean) {
+    return false;
+  }
+
+  if (UNREADABLE_GLYPH_PATTERN.test(clean)) {
+    return false;
+  }
+
+  if (
+    NON_EDUCATIONAL_PATTERNS.some((pattern) => pattern.test(clean)) ||
+    NON_SPANISH_PATTERNS.some((pattern) => pattern.test(clean))
+  ) {
+    return false;
+  }
+
+  const slashCount = (clean.match(/\//g) ?? []).length;
+  if (slashCount >= 2) {
+    return false;
+  }
+
+  if (/^\d+\(\d+\):/.test(clean) || /\b\d+\(\d+\):\s*rev\b/i.test(clean)) {
+    return false;
+  }
+
+  if (/^El de diciembre\b/i.test(clean)) {
+    return false;
+  }
+
+  const citationCount = (clean.match(/\(\d+(?:[-,]\d+)*\)/g) ?? []).length;
+  if (citationCount >= 3) {
+    return false;
+  }
+
+  const letters = clean.replace(/[^\p{L}]/gu, "");
+  if (letters.length >= 5) {
+    const uppercase = letters.replace(/[^\p{Lu}]/gu, "");
+    if (clean.length < 48 && uppercase.length / letters.length > 0.72) {
+      return false;
+    }
+  }
+
+  if (/^[\p{L}\s.,:;()[\]&-]+$/u.test(clean) && /,\s*[A-ZÁÉÍÓÚÑ][\p{L}'-]+\s*,/.test(clean)) {
+    return false;
+  }
+
+  const scores = languageScores(clean);
+  if (scores.portuguese >= 2 || (scores.portuguese >= 1 && scores.portuguese >= scores.spanish)) {
+    return false;
+  }
+  if (scores.english > 0 && scores.spanish === 0) {
+    return false;
+  }
+  if (scores.english >= 3) {
+    return false;
+  }
+  if (scores.english >= 2 && scores.english >= scores.spanish) {
+    return false;
+  }
+
+  return true;
+}
+
+function isUsableConceptLabel(value) {
+  const clean = normalizeSpaces(value);
+  const key = normalizeToken(clean);
+  if (!key || BAD_CONCEPTS.has(key) || clean.length > 42) {
+    return false;
+  }
+  if (!isSpanishEducationalText(clean)) {
+    return false;
+  }
+  const scores = languageScores(clean);
+  return scores.english === 0;
 }
 
 function linesFromTextContent(items) {
@@ -209,7 +597,8 @@ function linesFromTextContent(items) {
     .map((item) => ({
       text: cleanLine(item.str ?? ""),
       x: Number(item.transform?.[4] ?? 0),
-      y: Number(item.transform?.[5] ?? 0)
+      y: Number(item.transform?.[5] ?? 0),
+      width: Number(item.width ?? 0)
     }))
     .filter((item) => item.text.length > 0);
 
@@ -233,29 +622,52 @@ function linesFromTextContent(items) {
   }
 
   return rows
-    .map((row) =>
-      row.items
-        .sort((first, second) => first.x - second.x)
-        .map((item) => item.text)
-        .join(" ")
-    )
+    .flatMap((row) => {
+      const sorted = row.items.sort((first, second) => first.x - second.x);
+      const groups = [];
+      let current = [];
+      let previousEnd = null;
+
+      for (const item of sorted) {
+        const estimatedWidth = item.width > 0 ? item.width : item.text.length * 4.2;
+        const gap = previousEnd === null ? 0 : item.x - previousEnd;
+        if (current.length > 0 && gap > 48) {
+          groups.push(current);
+          current = [];
+        }
+        current.push(item);
+        previousEnd = Math.max(previousEnd ?? item.x, item.x + estimatedWidth);
+      }
+
+      if (current.length > 0) {
+        groups.push(current);
+      }
+
+      return groups.map((group) => group.map((item) => item.text).join(" "));
+    })
     .map(cleanLine)
     .filter((line) => line.length > 1);
 }
 
 function splitSentences(text) {
   const fragments = text
-    .replace(/([a-záéíóúñ])-\s*\n\s*([a-záéíóúñ])/giu, "$1$2")
+    .replace(/([a-záéíóúñ])-\s*\n?\s+([a-záéíóúñ])/giu, "$1$2")
     .replace(/\r/g, "\n")
     .split(/(?<=[.!?])\s+|\n+|[;•]\s+/u)
-    .map((fragment) => normalizeSpaces(fragment))
+    .map((fragment) => improveReadableFragment(fragment))
     .filter((fragment) => {
       const letterCount = (fragment.match(/\p{L}/gu) ?? []).length;
+      const learningTokenCount = tokenObjects(fragment).length;
       return (
-        fragment.length >= 32 &&
+        fragment.length >= 45 &&
         fragment.length <= 320 &&
         letterCount >= 18 &&
+        learningTokenCount >= 5 &&
+        /[.!?]"?$/.test(fragment) &&
+        /^[A-ZÁÉÍÓÚÑ¿¡"“]/u.test(fragment) &&
         !/(https?:\/\/|www\.|youtube\.com|youtu\.be)/i.test(fragment) &&
+        isSpanishEducationalText(fragment) &&
+        !REFERENCE_HEADING_PATTERN.test(fragment) &&
         !/^(universidad|facultad|curso|docente|integrantes?)\b/i.test(fragment)
       );
     });
@@ -343,7 +755,7 @@ function extractConcepts(sentences, count) {
 
       for (const label of labels) {
         const key = normalizeToken(label);
-        if (key.length < 4 || STOPWORDS.has(key)) {
+        if (key.length < 4 || STOPWORDS.has(key) || !isUsableConceptLabel(label)) {
           continue;
         }
         const current = candidates.get(key) ?? {
@@ -383,9 +795,10 @@ function detectHeading(lines, fallback) {
     .map(cleanLine)
     .filter((line) => line.length >= 5 && line.length <= 90)
     .filter((line) => !/^\d+$/.test(line))
+    .filter(isSpanishEducationalText)
     .filter(
       (line) =>
-        !/(issn|isbn|doi|http|www\.|revista|journal|vol\.|universidad|facultad|equipo docente|sesión|unidad|resultado de aprendizaje)/i.test(
+        !/(issn|isbn|doi|http|www\.|revista|journal|vol\.|universidad|facultad|equipo docente|sesión|unidad|resultado de aprendizaje|recibido|aceptado|publicado|correspondencia|financiamiento|palabras clave|conflicto de intereses)/i.test(
           line
         )
     );
@@ -484,10 +897,22 @@ async function extractPdf(fileName) {
   }).promise;
 
   const pages = [];
+  let skippingReferences = false;
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
     const page = await pdf.getPage(pageNumber);
     const textContent = await page.getTextContent();
-    const lines = linesFromTextContent(textContent.items);
+    const lines = [];
+    for (const rawLine of linesFromTextContent(textContent.items)) {
+      const line = cleanLine(rawLine);
+      if (REFERENCE_HEADING_PATTERN.test(line) || END_MATTER_HEADING_PATTERN.test(line)) {
+        skippingReferences = true;
+        continue;
+      }
+      if (skippingReferences || line.length < 3 || !isSpanishEducationalText(line)) {
+        continue;
+      }
+      lines.push(line);
+    }
     const text = lines.join("\n");
     pages.push({
       number: pageNumber,
@@ -512,8 +937,11 @@ async function extractPdf(fileName) {
 }
 
 function buildBaseLessons(document) {
-  return segmentPages(document).map((segment, segmentIndex) => {
+  return segmentPages(document).flatMap((segment, segmentIndex) => {
     const sentences = splitSentences(segment.text);
+    if (sentences.length < 3) {
+      return [];
+    }
     const title = detectHeading(
       segment.lines,
       `Tema ${segmentIndex + 1}: ${document.title}`
@@ -521,7 +949,11 @@ function buildBaseLessons(document) {
     const important = pickImportantSentences(sentences, 8);
     const concepts = extractConcepts(sentences, 12);
 
-    return {
+    if (important.length < 2 || concepts.length < 2) {
+      return [];
+    }
+
+    return [{
       id: `${document.id}-tema-${segmentIndex + 1}`,
       documentId: document.id,
       title,
@@ -529,7 +961,7 @@ function buildBaseLessons(document) {
       theme: concepts[0]?.label ?? title,
       subtopics: concepts.slice(0, 5).map((concept) => concept.label),
       sourcePages: segment.pageNumbers,
-      sourceText: segment.text,
+      sourceText: important.join(" "),
       sentences,
       summary: important.slice(0, 3),
       explanation: important.slice(0, 4),
@@ -541,7 +973,7 @@ function buildBaseLessons(document) {
       cloze: [],
       matching: [],
       quiz: []
-    };
+    }];
   });
 }
 
@@ -743,7 +1175,7 @@ function buildPracticePlan(modules, questionBank) {
       focusConcepts: assignedConcepts,
       routine: [
         "Repaso de tarjetas",
-        "Quiz rápido",
+        "Prueba rápida",
         "Reto contrarreloj",
         "Simulacro de examen",
         "Corrección con evidencia del PDF"
@@ -824,10 +1256,14 @@ async function main() {
         0
       )
     },
-    documents: documents.map((document) => ({
-      ...document,
-      fullText: document.pages.map((page) => page.text).join("\n\n")
-    })),
+    documents: documents.map((document) => {
+      const pages = document.pages.filter((page) => page.text.trim().length > 0);
+      return {
+        ...document,
+        pages,
+        fullText: pages.map((page) => page.text).join("\n\n")
+      };
+    }),
     modules,
     questionBank,
     exams,
